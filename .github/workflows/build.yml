@@ -8,8 +8,11 @@ on:
     types: [ released ]
 jobs:
   build:
-    # Only run on PRs if the source branch is on someone else's repo
-    if: ${{ github.event_name != 'pull_request' || github.repository != github.event.pull_request.head.repo.full_name }}
+    # Fork releases must not trigger publishing to upstream's distribution channels.
+    # Only run on PRs if the source branch is on someone else's repo.
+    if: >-
+      ${{ (github.event_name != 'release' || github.repository == 'jpenilla/squaremap') &&
+          (github.event_name != 'pull_request' || github.repository != github.event.pull_request.head.repo.full_name) }}
     runs-on: ubuntu-latest
     steps:
       - name: "checkout git repository"

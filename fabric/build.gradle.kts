@@ -20,32 +20,23 @@ dependencies {
   implementation(libs.fabricApi)
 
   shade(projects.squaremapCommon) {
-    exclude("org.incendo", "cloud-core")
-    exclude("org.incendo", "cloud-minecraft-extras")
-    exclude("org.incendo", "cloud-processors-confirmation")
-    exclude("io.leangen.geantyref")
+    exclude("net.kyori", "adventure-api")
+    exclude("net.kyori", "adventure-text-minimessage")
+    exclude("net.kyori", "adventure-text-serializer-plain")
   }
+  shade(libs.cloudBrigadier)
 
   implementation(libs.adventurePlatformFabric)
   include(libs.adventurePlatformFabric)
 
-  implementation(libs.cloudFabric)
-  include(libs.cloudFabric)
-
   implementation(libs.fabricPermissionsApi)
   include(libs.fabricPermissionsApi)
-
-  implementation(libs.cloudMinecraftExtras) {
-    isTransitive = false // we depend on adventure separately
-  }
-  include(libs.cloudMinecraftExtras)
-  implementation(libs.cloudConfirmation)
-  include(libs.cloudConfirmation)
-  include(libs.cloudProcessorsCommon)
 }
 
 tasks.shadowJar {
   archiveFileName = productionJarName(libs.versions.minecraft)
+  reloc("org.incendo.cloud")
+  reloc("io.leangen.geantyref")
 }
 
 tasks.withType<net.fabricmc.loom.task.AbstractRunTask>().configureEach {
@@ -71,8 +62,8 @@ fabricModJson {
   depends("fabric-api", "*")
   depends("fabricloader", ">=${libs.versions.fabricLoader.get()}")
   depends("minecraft", libs.versions.minecraft.get())
-  depends("cloud", "*")
-  depends("adventure-platform-fabric", "*")
+  depends("adventure-platform-fabric", ">=${libs.versions.adventurePlatformFabric.get()}")
+  depends("fabric-permissions-api-v0", ">=${libs.versions.fabricPermissionsApi.get()}")
   recommends("moonrise", "*")
 }
 

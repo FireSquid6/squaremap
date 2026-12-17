@@ -82,8 +82,7 @@ public final class RenderJob {
         this.scanners = ThreadLocal.withInitial(() -> new ChunkScanner(
             world.blockColors(),
             world.biomeColorTables(),
-            world.serverLevel().getBiomeManager(),
-            world.serverLevel()::getUncachedNoiseBiome,
+            world.serverLevel()::getUncachedBiome,
             this.settings,
             this.control
         ));
@@ -340,7 +339,7 @@ public final class RenderJob {
         result.add(target);
         result.add(new ChunkCoordinate(target.x(), target.z() - 1));
         if (this.settings.biomes()) {
-            final int margin = this.settings.biomeMargin();
+            final int margin = this.settings.biomeBlend();
             final int minX = Math.floorDiv(target.getBlockX() - margin, 16);
             final int maxX = Math.floorDiv(target.getBlockX() + 15 + margin, 16);
             final int minZ = Math.floorDiv(target.getBlockZ() - margin, 16);

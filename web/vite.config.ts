@@ -6,5 +6,6 @@ export default defineConfig({
         target: "esnext",
         outDir: "../common/build/web",
         sourcemap: true,
+        license: true,
     },
 });

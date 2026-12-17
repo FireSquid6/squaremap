@@ -19,11 +19,11 @@ public final class BrigadierSetup {
 
         brigManager.registerMapping(
             new TypeToken<MapWorldParser<Commander>>() {},
-            builder -> builder.toConstant(DimensionArgument.dimension()).cloudSuggestions()
+            builder -> builder.toConstant(DimensionArgument.dimension())
         );
         brigManager.registerMapping(
             new TypeToken<LevelParser<Commander>>() {},
-            builder -> builder.toConstant(DimensionArgument.dimension()).cloudSuggestions()
+            builder -> builder.toConstant(DimensionArgument.dimension())
         );
     }
 }

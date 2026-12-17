@@ -18,13 +18,10 @@ plugins {
 
 rootProject.name = "squaremap"
 
+// This port only ships Fabric; the other platforms still target the old shared Minecraft ABI.
 setupSubproject("api")
 setupSubproject("common")
-setupSubproject("paper")
 setupSubproject("fabric")
-setupSubproject("neoforge")
-setupSubproject("sponge")
-setupSubproject("demo")
 
 fun setupSubproject(moduleName: String) {
   val name = "squaremap-$moduleName"

@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.RegistryAccess;
@@ -42,6 +43,7 @@ class ChunkSnapshotFactoryTest {
     private static PalettedContainerFactory factory;
     private static SectionDecoder decoder;
     private static DimensionType dimensionType;
+    private static Holder<Biome> desert;
 
     @BeforeAll
     static void bootstrap() {
@@ -49,8 +51,11 @@ class ChunkSnapshotFactoryTest {
         Bootstrap.bootStrap();
         final var registries = VanillaRegistries.createWorldLookup();
         final MappedRegistry<Biome> biomes = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
-        biomes.register(Biomes.PLAINS, registries.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS).value(), RegistrationInfo.BUILT_IN);
+        for (final var biome : List.of(Biomes.PLAINS, Biomes.DESERT)) {
+            biomes.register(biome, registries.lookupOrThrow(Registries.BIOME).getOrThrow(biome).value(), RegistrationInfo.BUILT_IN);
+        }
         biomes.freeze();
+        desert = biomes.getOrThrow(Biomes.DESERT);
         factory = PalettedContainerFactory.create(new RegistryAccess.ImmutableRegistryAccess(List.of(biomes)));
         decoder = new SectionDecoder(factory, biomes);
         dimensionType = registries.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD).value();
@@ -92,6 +97,15 @@ class ChunkSnapshotFactoryTest {
         }
     }
 
+    @Test
+    void decodesAdjacentBlockBiomesIndependently() {
+        final ProtoChunk chunk = terrainFixture(-64, 384);
+        chunk.getSection(0).fillBiome((x, y, z) -> x == 3 && y == -58 && z == 11 ? desert : factory.defaultBiome(), 0, -64, 0);
+        final ChunkSnapshot snapshot = ChunkSnapshotFactory.snapshotFromChunkData(chunk, dimensionType, decoder, serialize(chunk));
+        assertEquals(desert, snapshot.getBiome(3, -58, 11));
+        assertEquals(factory.defaultBiome(), snapshot.getBiome(2, -58, 11));
+    }
+
     private static ProtoChunk terrainFixture(final int minY, final int height) {
         final ProtoChunk chunk = new ProtoChunk(new ChunkPos(0, 0), UpgradeData.EMPTY, LevelHeightAccessor.create(minY, height), factory, null);
         chunk.setBlockState(new BlockPos(1, minY, 2), Blocks.STONE.defaultBlockState(), 0);
@@ -113,7 +127,7 @@ class ChunkSnapshotFactoryTest {
             IntStream.range(0, chunk.getSectionsCount())
                 .mapToObj(i -> new SerializableChunkData.SectionData(chunk.getMinSectionY() + i, chunk.getSection(i), null, null))
                 .toList(),
-            List.of(), List.of(), new CompoundTag()
+            chunk.getNoiseBiomeChunk(), List.of(), List.of(), new CompoundTag()
         ).write();
     }
 }

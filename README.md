@@ -25,6 +25,8 @@ squaremap hooks into your Minecraft server as a plugin or mod on a [supported pl
 
 ## Supported platforms
 
+This fork branch builds only Fabric for Minecraft Java 26.4.1. The other platforms below are supported by upstream, not by this port.
+
 - [Paper](https://papermc.io/)
 - [Fabric](https://fabricmc.net/) (requires [Fabric API](https://modrinth.com/mod/fabric-api))
 - [NeoForge](https://neoforged.net/)

@@ -1,6 +1,10 @@
 plugins {
   id("squaremap.platform.mod")
-  id("xyz.jpenilla.quiet-fabric-loom")
+  id("net.fabricmc.fabric-loom")
+}
+
+loom {
+  nestJars(tasks.shadowJar, configurations.named("include"))
 }
 
 val platformExt = extensions.getByType<SquaremapPlatformExtension>()
