@@ -38,6 +38,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class ChunkSnapshotFactoryTest {
     private static PalettedContainerFactory factory;
@@ -106,14 +107,37 @@ class ChunkSnapshotFactoryTest {
         assertEquals(factory.defaultBiome(), snapshot.getBiome(2, -58, 11));
     }
 
+    @Test
+    void reconstructsMissingLiveWorldSurfaceWithoutPrimingChunk() {
+        final Heightmap.Types surface = Heightmap.Types.WORLD_SURFACE;
+        final ProtoChunk chunk = terrainFixture(-64, 384, false);
+        assertFalse(chunk.hasPrimedHeightmap(surface));
+
+        final ChunkSnapshot snapshot = ChunkSnapshotFactory.snapshotLiveChunk(dimensionType, chunk);
+        assertFalse(chunk.hasPrimedHeightmap(surface));
+
+        Heightmap.primeHeightmaps(chunk, Set.of(surface));
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+                assertEquals(chunk.getHeight(surface, x, z), snapshot.getHeight(surface, x, z));
+            }
+        }
+    }
+
     private static ProtoChunk terrainFixture(final int minY, final int height) {
+        return terrainFixture(minY, height, true);
+    }
+
+    private static ProtoChunk terrainFixture(final int minY, final int height, final boolean primeHeightmap) {
         final ProtoChunk chunk = new ProtoChunk(new ChunkPos(0, 0), UpgradeData.EMPTY, LevelHeightAccessor.create(minY, height), factory, null);
         chunk.setBlockState(new BlockPos(1, minY, 2), Blocks.STONE.defaultBlockState(), 0);
         chunk.setBlockState(new BlockPos(3, minY + height - 1, 4), Blocks.STONE.defaultBlockState(), 0);
         chunk.setBlockState(new BlockPos(5, minY + 15, 6), Blocks.STONE.defaultBlockState(), 0);
         chunk.setBlockState(new BlockPos(5, minY + 16, 6), Blocks.STONE.defaultBlockState(), 0);
         chunk.setBlockState(new BlockPos(7, minY + 32, 8), Blocks.WATER.defaultBlockState(), 0);
-        Heightmap.primeHeightmaps(chunk, Set.of(Heightmap.Types.WORLD_SURFACE));
+        if (primeHeightmap) {
+            Heightmap.primeHeightmaps(chunk, Set.of(Heightmap.Types.WORLD_SURFACE));
+        }
         return chunk;
     }
 

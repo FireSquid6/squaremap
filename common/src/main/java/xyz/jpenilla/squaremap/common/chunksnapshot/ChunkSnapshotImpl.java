@@ -1,6 +1,5 @@
 package xyz.jpenilla.squaremap.common.chunksnapshot;
 
-import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -29,7 +28,6 @@ record ChunkSnapshotImpl(
     ChunkPos pos
 ) implements ChunkSnapshot {
 
-    static final EnumMap<Heightmap.Types, HeightmapSnapshot> EMPTY_HEIGHTMAPS = new EnumMap<>(Heightmap.Types.class);
 
     @Override
     public BlockState getBlockState(final BlockPos pos) {

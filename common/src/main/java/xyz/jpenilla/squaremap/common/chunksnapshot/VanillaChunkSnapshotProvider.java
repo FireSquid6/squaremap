@@ -105,7 +105,7 @@ record VanillaChunkSnapshotProvider(ServerLevel level, boolean moonrise, Section
             return null;
         }
         return switch (ChunkSnapshotEligibility.get(chunk.getPersistedStatus(), chunk.getRetroGen())) {
-            case ELIGIBLE -> CompletableFuture.completedFuture(ChunkSnapshotFactory.snapshotLiveChunk(this.level, chunk));
+            case ELIGIBLE -> CompletableFuture.completedFuture(ChunkSnapshotFactory.snapshotLiveChunk(this.level.dimensionType(), chunk));
             case NEEDS_RETROGEN -> this.vanillaFinishRetrogen(x, z);
             case INELIGIBLE -> null;
         };
@@ -118,7 +118,7 @@ record VanillaChunkSnapshotProvider(ServerLevel level, boolean moonrise, Section
             }
             return switch (ChunkSnapshotEligibility.get(chunk.getPersistedStatus(), chunk.getRetroGen())) {
                 case INELIGIBLE -> CompletableFuture.completedFuture(null);
-                case ELIGIBLE -> CompletableFuture.completedFuture(ChunkSnapshotFactory.snapshotLiveChunk(this.level, chunk));
+                case ELIGIBLE -> CompletableFuture.completedFuture(ChunkSnapshotFactory.snapshotLiveChunk(this.level.dimensionType(), chunk));
                 // EMPTY only reads the chunk. Finish eligible upgrades before snapshotting;
                 // ordinary incomplete chunks never request FULL.
                 case NEEDS_RETROGEN -> this.vanillaFinishRetrogen(x, z);
@@ -134,7 +134,7 @@ record VanillaChunkSnapshotProvider(ServerLevel level, boolean moonrise, Section
             if (ChunkSnapshotEligibility.get(completed.getPersistedStatus(), completed.getRetroGen()) != ChunkSnapshotEligibility.ELIGIBLE) {
                 throw new IllegalStateException("Chunk upgrade did not finish: " + completed.getPos());
             }
-            return CompletableFuture.completedFuture(ChunkSnapshotFactory.snapshotLiveChunk(this.level, completed));
+            return CompletableFuture.completedFuture(ChunkSnapshotFactory.snapshotLiveChunk(this.level.dimensionType(), completed));
         });
     }
 
@@ -186,7 +186,7 @@ record VanillaChunkSnapshotProvider(ServerLevel level, boolean moonrise, Section
             if (chunkHolder != null) {
                 final @Nullable ChunkAccess chunk = unwrap(chunkHolder.getChunkIfPresentUnchecked(ChunkStatus.EMPTY));
                 if (chunk != null && ChunkSnapshotEligibility.get(chunk.getPersistedStatus(), chunk.getRetroGen()) == ChunkSnapshotEligibility.ELIGIBLE) {
-                    return CompletableFuture.completedFuture(ChunkSnapshotFactory.snapshotLiveChunk(this.level, chunk));
+                    return CompletableFuture.completedFuture(ChunkSnapshotFactory.snapshotLiveChunk(this.level.dimensionType(), chunk));
                 }
             }
 
@@ -242,7 +242,7 @@ record VanillaChunkSnapshotProvider(ServerLevel level, boolean moonrise, Section
                         } else {
                             switch (ChunkSnapshotEligibility.get(unwrapped.getPersistedStatus(), unwrapped.getRetroGen())) {
                                 case INELIGIBLE -> load.complete(null);
-                                case ELIGIBLE -> load.complete(ChunkSnapshotFactory.snapshotLiveChunk(this.level, unwrapped));
+                                case ELIGIBLE -> load.complete(ChunkSnapshotFactory.snapshotLiveChunk(this.level.dimensionType(), unwrapped));
                                 // EMPTY only reads the chunk. Finish eligible upgrades before snapshotting;
                                 // ordinary incomplete chunks never request FULL.
                                 case NEEDS_RETROGEN -> PlatformHooks.get().scheduleChunkLoad(
@@ -268,7 +268,7 @@ record VanillaChunkSnapshotProvider(ServerLevel level, boolean moonrise, Section
             } else if (ChunkSnapshotEligibility.get(completed.getPersistedStatus(), completed.getRetroGen()) != ChunkSnapshotEligibility.ELIGIBLE) {
                 result.completeExceptionally(new IllegalStateException("Chunk upgrade did not finish: " + completed.getPos()));
             } else {
-                result.complete(ChunkSnapshotFactory.snapshotLiveChunk(this.level, completed));
+                result.complete(ChunkSnapshotFactory.snapshotLiveChunk(this.level.dimensionType(), completed));
             }
         } catch (final Throwable error) {
             result.completeExceptionally(error);

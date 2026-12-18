@@ -11,7 +11,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,13 +35,12 @@ public final class ChunkSnapshotFactory {
      * <p>Must be called on the owning server thread while the chunk is safe to access.
      * The caller is responsible for completing any required chunk upgrades first.</p>
      *
-     * @param level the level containing the chunk
+     * @param dimensionType the dimension containing the chunk
      * @param chunk the chunk to snapshot
      * @return the captured snapshot
-     * @throws IllegalStateException if the required world-surface heightmap is missing
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static ChunkSnapshot snapshotLiveChunk(final Level level, final ChunkAccess chunk) {
+    public static ChunkSnapshot snapshotLiveChunk(final DimensionType dimensionType, final ChunkAccess chunk) {
         final LevelHeightAccessor heightAccessor = LevelHeightAccessor.create(chunk.getMinY(), chunk.getHeight());
         final int sectionCount = heightAccessor.getSectionsCount();
         final LevelChunkSection[] sections = chunk.getSections();
@@ -50,12 +48,6 @@ public final class ChunkSnapshotFactory {
         final SectionData<Holder<Biome>>[] biomes = new SectionData[sectionCount];
 
         final boolean[] empty = new boolean[sectionCount];
-        if (!chunk.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE)) {
-            throw new IllegalStateException("Expected WORLD_SURFACE heightmap to be present, but it wasn't! " + chunk.getPos());
-        }
-        final Map<Heightmap.Types, HeightmapSnapshot> heightmaps = new EnumMap<>(ChunkSnapshotImpl.EMPTY_HEIGHTMAPS);
-        heightmaps.put(Heightmap.Types.WORLD_SURFACE, new HeightmapSnapshot(chunk, heightAccessor, Heightmap.Types.WORLD_SURFACE));
-
         for (int i = 0; i < sectionCount; i++) {
             final boolean sectionEmpty = sections[i].hasOnlyAir();
             empty[i] = sectionEmpty;
@@ -69,14 +61,18 @@ public final class ChunkSnapshotFactory {
             biomes[i] = SectionData.of(sections[i].getBiomes().copy());
         }
 
+        final Heightmap.Types surface = Heightmap.Types.WORLD_SURFACE;
+        final HeightmapSnapshot worldSurface = chunk.hasPrimedHeightmap(surface)
+            ? new HeightmapSnapshot(chunk, heightAccessor, surface)
+            : HeightmapSnapshot.computeWorldSurface(heightAccessor, states, empty);
         return new ChunkSnapshotImpl(
             heightAccessor,
             states,
             biomes,
             uniformBiomes(biomes),
-            heightmaps,
+            Map.of(surface, worldSurface),
             empty,
-            level.dimensionType(),
+            dimensionType,
             chunk.getPos()
         );
     }
